@@ -10,14 +10,14 @@ fi
 if [[ "$MODE" != "no-install" ]]; then "$ROOT/scripts/install-deps.sh" || FAILURES=$((FAILURES+1)); fi
 while IFS= read -r -d '' f; do d="$(dirname "$f")"; case "$(basename "$f")" in
 package.json) echo "== Node/TypeScript: $d =="; (cd "$d"; [[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || npm install; npm run build --if-present; npm test --if-present) || FAILURES=$((FAILURES+1));;
-pyproject.toml|requirements.txt) echo "== Python: $d =="; (cd "$d"; [[ -f pyproject.toml ]] && python3 -m pip install -e .; [[ -f requirements.txt ]] && python3 -m pip install -r requirements.txt; if [[ -d tests ]]; then python3 -m pytest; fi) || FAILURES=$((FAILURES+1));;
+pyproject.toml|requirements.txt) echo "== Python: $d =="; (cd "$d"; [[ -f pyproject.toml ]] && python3 -m pip install -e .; [[ -f requirements.txt ]] && python3 -m pip install -r requirements.txt; if [[ -d tests ]] && find tests -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then python3 -m pytest; else echo "Skipping Python tests: no test modules"; fi) || FAILURES=$((FAILURES+1));;
 Cargo.toml) echo "== Rust: $d =="; (cd "$d"; cargo fetch; cargo build --workspace; cargo test --workspace) || FAILURES=$((FAILURES+1));;
 go.mod) echo "== Go: $d =="; (cd "$d"; go mod download; go build ./...; go test ./...) || FAILURES=$((FAILURES+1));;
 pom.xml) echo "== Java/Maven: $d =="; (cd "$d"; [[ -x mvnw ]] && ./mvnw -B test package || mvn -B test package) || FAILURES=$((FAILURES+1));;
 build.gradle|build.gradle.kts) echo "== JVM/Gradle: $d =="; (cd "$d"; [[ -x gradlew ]] && ./gradlew build || gradle build) || FAILURES=$((FAILURES+1));;
 CMakeLists.txt) echo "== C/C++: $d =="; (cd "$d"; cmake -S . -B build; cmake --build build --parallel) || FAILURES=$((FAILURES+1));;
-Package.swift) echo "== Swift: $d =="; (cd "$d"; swift build; swift test) || FAILURES=$((FAILURES+1));;
-pubspec.yaml) echo "== Dart: $d =="; (cd "$d"; dart pub get; [[ -d test ]] && dart test) || FAILURES=$((FAILURES+1));;
+Package.swift) echo "== Swift: $d =="; if command -v swift >/dev/null 2>&1; then (cd "$d"; swift build; if [[ -d Tests ]]; then swift test; else echo "Skipping Swift tests: no Tests directory"; fi) || FAILURES=$((FAILURES+1)); else echo "Skipping Swift target: Swift toolchain unavailable"; fi;;
+pubspec.yaml) echo "== Dart: $d =="; (cd "$d"; dart pub get; if [[ -d test ]]; then if grep -q "sdk: flutter" pubspec.yaml; then flutter test; else dart test; fi; else echo "Skipping Dart tests: no test directory"; fi) || FAILURES=$((FAILURES+1));;
 composer.json) echo "== PHP: $d =="; (cd "$d"; composer install --no-interaction --prefer-dist; [[ ! -f phpunit.xml ]] || vendor/bin/phpunit) || FAILURES=$((FAILURES+1));;
 Gemfile) echo "== Ruby: $d =="; (cd "$d"; bundle install; bundle exec rake) || FAILURES=$((FAILURES+1));;
 *.csproj|*.sln) echo "== C#/.NET: $d =="; (cd "$d"; dotnet restore; dotnet build --no-restore; [[ ! -d tests ]] || dotnet test --no-build) || FAILURES=$((FAILURES+1));;
