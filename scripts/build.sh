@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; MODE="${1:-all}"; LOG_DIR="$ROOT/build/logs"; mkdir -p "$LOG_DIR"; LOG="$LOG_DIR/build.log"; : > "$LOG"; FAILURES=0
-PYTHON_VENV="${PYTHON_VENV:-$ROOT/.build-venv}"
+PYTHON_VENV="${PYTHON_VENV:-$ROOT/.venv}"
 if command -v python3 >/dev/null 2>&1; then
   python3 -m venv "$PYTHON_VENV"
   export PATH="$PYTHON_VENV/bin:$PATH"
@@ -21,5 +21,5 @@ pubspec.yaml) echo "== Dart: $d =="; (cd "$d"; dart pub get; [[ -d test ]] && da
 composer.json) echo "== PHP: $d =="; (cd "$d"; composer install --no-interaction --prefer-dist; [[ ! -f phpunit.xml ]] || vendor/bin/phpunit) || FAILURES=$((FAILURES+1));;
 Gemfile) echo "== Ruby: $d =="; (cd "$d"; bundle install; bundle exec rake) || FAILURES=$((FAILURES+1));;
 *.csproj|*.sln) echo "== C#/.NET: $d =="; (cd "$d"; dotnet restore; dotnet build --no-restore; [[ ! -d tests ]] || dotnet test --no-build) || FAILURES=$((FAILURES+1));;
-esac; done < <(find "$ROOT" -type f \( -name package.json -o -name pyproject.toml -o -name requirements.txt -o -name Cargo.toml -o -name go.mod -o -name pom.xml -o -name build.gradle -o -name build.gradle.kts -o -name CMakeLists.txt -o -name Package.swift -o -name pubspec.yaml -o -name composer.json -o -name Gemfile -o -name '*.csproj' -o -name '*.sln' \) -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/build/*' -not -path '*/.git/*' -print0 | sort -z -u)
+esac; done < <(find "$ROOT" -type f \( -name package.json -o -name pyproject.toml -o -name requirements.txt -o -name Cargo.toml -o -name go.mod -o -name pom.xml -o -name build.gradle -o -name build.gradle.kts -o -name CMakeLists.txt -o -name Package.swift -o -name pubspec.yaml -o -name composer.json -o -name Gemfile -o -name '*.csproj' -o -name '*.sln' \) -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/build/*' -not -path '*/.venv/*' -not -path '*/.git/*' -print0 | sort -z -u)
 echo "Build orchestration complete; failures=$FAILURES; log=$LOG" | tee -a "$LOG"; exit "$FAILURES"
