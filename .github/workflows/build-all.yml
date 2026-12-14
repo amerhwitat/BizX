@@ -14,23 +14,6 @@ jobs:
           channel: stable
       - name: Build all
         run: bash ./build.sh
-      - name: Upload macOS build outputs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bizx-macos-build-outputs
-          path: |
-            **/dist/**
-            **/build/**/*.jar
-            **/build/**/*.apk
-            **/build/**/*.aab
-            **/build/**/*.exe
-            **/build/**/*.msi
-            **/build/**/*.deb
-            **/build/**/*.rpm
-            build/logs/build.log
-          if-no-files-found: warn
-          retention-days: 30
       - name: Upload Linux build outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -84,3 +67,20 @@ jobs:
           channel: stable
       - name: Build all
         run: bash ./build.sh
+      - name: Upload macOS build outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizx-macos-build-outputs
+          path: |
+            **/dist/**
+            **/build/**/*.jar
+            **/build/**/*.apk
+            **/build/**/*.aab
+            **/build/**/*.exe
+            **/build/**/*.msi
+            **/build/**/*.deb
+            **/build/**/*.rpm
+            build/logs/build.log
+          if-no-files-found: warn
+          retention-days: 30
